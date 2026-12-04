@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>El Software También Tiene Talla Estándar · GenderMag + GitHub | UNAM</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Syne', 'sans-serif'],
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#08090E',
+            surface: '#10131D',
+            panel: '#161A28',
+            abi: '#F472B6',
+            pat: '#38BDF8',
+            tim: '#FBBF24',
+            mint: '#34D399',
+            violetGlow: '#8B5CF6',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --mx: 0px;
+      --my: 0px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #08090E;
+      color: #F8FAFC;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+      margin: 0;
+    }
+
+    /* Grain texture overlay */
+    .noise-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* Narrative scroll container */
+    #scenes-container {
+      height: 100vh;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      scroll-behavior: smooth;
+    }
+
+    .scene {
+      min-height: 100vh;
+      width: 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 4.5rem 1.5rem 3.5rem;
+    }
+
+    @media (min-width: 1024px) {
+      .scene {
+        padding: 3.5rem 5rem 3rem;
+      }
+    }
+
+    /* Multi-layer cursor parallax */
+    .parallax-slow {
+      transform: translate3d(calc(var(--mx) * -0.018), calc(var(--my) * -0.018), 0);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .parallax-med {
+      transform: translate3d(calc(var(--mx) * 0.028), calc(var(--my) * 0.028), 0);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .parallax-fast {
+      transform: translate3d(calc(var(--mx) * -0.045), calc(var(--my) * -0.045), 0);
+      transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Ambient floating orbs */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-22px) scale(1.04); }
+    }
+    .orb-float {
+      animation: floatSlow 9s ease-in-out infinite;
+    }
+
+    /* Reveal transitions */
+    .reveal-item {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1), transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .scene.is-active .reveal-item {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .delay-1 { transition-delay: 0.1s; }
+    .delay-2 { transition-delay: 0.22s; }
+    .delay-3 { transition-delay: 0.34s; }
+
+    /* Glassmorphism cards */
+    .glass-card {
+      background: rgba(22, 26, 40, 0.65);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Animated SVG stroke dash */
+    .dash-flow {
+      stroke-dasharray: 8 8;
+      animation: dashMove 18s linear infinite;
+    }
+    @keyframes dashMove {
+      to { stroke-dashoffset: -240; }
+    }
+
+    /* Custom scrollbar */
+    #scenes-container::-webkit-scrollbar,
+    .drawer-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    #scenes-container::-webkit-scrollbar-track,
+    .drawer-scroll::-webkit-scrollbar-track {
+      background: #08090E;
+    }
+    #scenes-container::-webkit-scrollbar-thumb,
+    .drawer-scroll::-webkit-scrollbar-thumb {
+      background: #272D42;
+      border-radius: 999px;
+    }
+
+    /* Nav dot pulse */
+    .nav-dot.active {
+      height: 26px;
+      background: linear-gradient(180deg, #F472B6, #8B5CF6);
+      box-shadow: 0 0 14px rgba(244, 114, 182, 0.65);
+    }
+  </style>
+</head>
+<body class="selection:bg-pink-500/30 selection:text-pink-200">
+
+  <!-- Subtle film grain -->
+  <div class="noise-overlay"></div>
+
+  <!-- Top Progress Bar & Minimal HUD -->
+  <header class="fixed top-0 left-0 right-0 z-30 pointer-events-none">
+    <div class="w-full h-[3px] bg-white/5">
+      <div id="top-progress" class="h-full bg-gradient-to-r from-pink-400 via-violet-400 to-sky-400 transition-all duration-500" style="width: 12.5%;"></div>
+    </div>
+    <div class="max-w-7xl mx-auto px-5 py-3.5 flex items-center justify-between">
+      <div class="pointer-events-auto flex items-center gap-2.5 bg-surface/80 backdrop-blur-md border border-white/10 px-3.5 py-1.5 rounded-full">
+        <span class="w-2 h-2 rounded-full bg-pink-400 animate-pulse"></span>
+        <span class="font-mono text-xs tracking-wider uppercase text-slate-300">GenderMag · GitHub</span>
+        <span class="text-white/20">|</span>
+        <span id="hud-counter" class="font-mono text-xs text-pink-300 font-semibold">01 / 08</span>
+      </div>
+
+      <div class="pointer-events-auto flex items-center gap-2">
+        <button id="btn-prev" title="Escena anterior (↑)" class="p-2 rounded-full bg-surface/80 hover:bg-white/10 border border-white/10 text-slate-300 transition active:scale-95" aria-label="Escena anterior">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+        </button>
+        <button id="btn-next" title="Siguiente escena (↓)" class="p-2 rounded-full bg-surface/80 hover:bg-white/10 border border-white/10 text-slate-300 transition active:scale-95" aria-label="Siguiente escena">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+        <button id="open-presenter-btn" class="ml-1 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-pink-500/20 border border-white/15 hover:border-pink-400/50 text-xs font-medium text-slate-100 backdrop-blur-md transition shadow-lg">
+          <svg class="w-3.5 h-3.5 text-pink-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          <span>Modo Expositor</span>
+          <kbd class="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-black/40 rounded text-slate-400">E</kbd>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Side Scene Navigation Dots -->
+  <nav aria-label="Navegación de escenas" class="fixed right-4 md:right-7 top-1/2 -translate-y-1/2 z-30 hidden sm:flex flex-col items-center gap-2.5">
+    <button data-target="0" class="nav-dot active w-2 h-2 rounded-full bg-white/25 hover:bg-white/60 transition-all duration-300" title="01 · Portada"></button>
+    <button data-target="1" class="nav-dot w-2 h-2 rounded-full bg-white/25 hover:bg-white/60 transition-all duration-300" title="02 · Talla estándar"></button>
+    <button data-target="2" class="nav-dot w-2 h-2 rounded-full bg-white/25 hover:bg-white/60 transition-all duration-300" title="03 · Método GenderMag"></button>
+    <button data-target="3" class="nav-dot w-2 h-2 rounded-full bg-white/25 hover:bg-white/60 transition-all duration-300" title="04 · GitHub bajo la lupa"></button>
+    <button data-target="4" class="nav-dot w-2 h-2 rounded-full bg-white/25 hover:bg-white/60 transition-all duration-300" title="05 · Evidencia empírica"></button>
+    <button data-target="5" class="nav-dot w-2 h-2 rounded-full bg-white/25 hover:bg-white/60 transition-all duration-300" title="06 · Impacto y matices"></button>
+    <button data-target="6" class="nav-dot w-2 h-2 rounded-full bg-white/25 hover:bg-white/60 transition-all duration-300" title="07 · Rediseño Antes/Después"></button>
+    <button data-target="7" class="nav-dot w-2 h-2 rounded-full bg-white/25 hover:bg-white/60 transition-all duration-300" title="08 · Viabilidad y cierre"></button>
+  </nav>
+
+  <!-- MAIN SCROLL-SNAP JOURNEY -->
+  <main id="scenes-container">
+
+    <!-- =========================================================
+         ESCENA 01: PORTADA MONUMENTAL
+    ========================================================== -->
+    <section id="scene-0" class="scene is-active" data-index="0">
+      <!-- Ambient Background Glows -->
+      <div class="absolute inset-0 pointer-events-none overflow-hidden">
+        <div class="parallax-slow absolute -top-24 -left-20 w-[460px] h-[460px] rounded-full bg-pink-500/15 blur-[120px] orb-float"></div>
+        <div class="parallax-med absolute bottom-0 right-0 w-[520px] h-[520px] rounded-full bg-violet-600/20 blur-[140px]"></div>
+        <div class="parallax-fast absolute top-1/3 right-1/4 w-[280px] h-[280px] rounded-full bg-sky-400/10 blur-[90px]"></div>
+      </div>
+
+      <div class="max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center relative z-10">
+        <!-- Editorial Display Copy -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="reveal-item inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-mono text-pink-300">
+            <span>UNAM · FACULTAD DE INGENIERÍA</span>
+            <span class="text-white/30">•</span>
+            <span>PERSPECTIVA DE GÉNERO</span>
+          </div>
+
+          <h1 class="reveal-item delay-1 font-display font-extrabold text-4xl sm:text-6xl xl:text-[4.35rem] leading-[1.02] tracking-tight text-white">
+            EL SOFTWARE TAMBIÉN TIENE
+            <span class="block text-transparent bg-clip-text bg-gradient-to-r from-pink-400 via-violet-300 to-sky-300">
+              TALLA ESTÁNDAR
+            </span>
+          </h1>
+
+          <p class="reveal-item delay-2 text-lg sm:text-xl text-slate-300 font-normal max-w-xl">
+            Sesgo de género en interfaces · <span class="text-white font-semibold">GenderMag + GitHub</span>
+          </p>
+
+          <div class="reveal-item delay-3 pt-2 flex flex-wrap items-center gap-4">
+            <button onclick="goToScene(1)" class="group inline-flex items-center gap-3 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-pink-500 to-violet-600 hover:from-pink-400 hover:to-violet-500 text-white font-semibold text-sm shadow-[0_12px_35px_-8px_rgba(244,114,182,0.55)] transition-all active:scale-95">
+              <span>Iniciar recorrido visual</span>
+              <svg class="w-4 h-4 group-hover:translate-y-0.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+            </button>
+            <span class="text-xs font-mono text-slate-400">Usa scroll o flechas ↑ ↓</span>
+          </div>
+        </div>
+
+        <!-- Multi-layer Vector Parallax Art -->
+        <div class="lg:col-span-5 relative flex items-center justify-center">
+          <div class="relative w-full max-w-[430px] aspect-square">
+            <!-- Back translucent layer -->
+            <div class="parallax-slow absolute inset-4 rounded-3xl bg-gradient-to-br from-violet-500/20 to-sky-500/10 border border-white/10 backdrop-blur-xl rotate-6"></div>
+            <!-- Middle interactive SVG canvas -->
+            <div class="parallax-med absolute inset-0 rounded-3xl glass-card p-6 flex flex-col justify-between -rotate-2">
+              <div class="flex items-center justify-between">
+                <div class="flex gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-pink-400/80"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-300/80"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/80"></span>
+                </div>
+                <span class="font-mono text-[11px] text-slate-400">ui-bias-audit.svg</span>
+              </div>
+
+              <svg viewBox="0 0 320 220" class="w-full h-auto my-2">
+                <defs>
+                  <linearGradient id="gradFlow" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#F472B6" />
+                    <stop offset="50%" stop-color="#8B5CF6" />
+                    <stop offset="100%" stop-color="#38BDF8" />
+                  </linearGradient>
+                </defs>
+                <!-- Grid lines -->
+                <g stroke="rgba(255,255,255,0.06)" stroke-width="1">
+                  <line x1="20" y1="40" x2="300" y2="40" />
+                  <line x1="20" y1="110" x2="300" y2="110" />
+                  <line x1="20" y1="180" x2="300" y2="180" />
+                </g>
+                <!-- Default rigid line -->
+                <path d="M 30 110 L 290 110" stroke="rgba(251,191,36,0.35)" stroke-width="2" stroke-dasharray="5 5" fill="none" />
+                <!-- Diverse organic pathways -->
+                <path d="M 30 110 C 95 40, 165 40, 290 70" stroke="url(#gradFlow)" stroke-width="3.5" fill="none" class="dash-flow" />
+                <path d="M 30 110 C 105 180, 185 170, 290 150" stroke="#38BDF8" stroke-width="2.5" stroke-opacity="0.7" fill="none" />
+                <!-- Nodes -->
+                <circle cx="30" cy="110" r="7" fill="#F8FAFC" />
+                <circle cx="145" cy="58" r="8" fill="#F472B6" />
+                <circle cx="170" cy="110" r="7" fill="#FBBF24" />
+                <circle cx="155" cy="162" r="8" fill="#38BDF8" />
+                <circle cx="290" cy="70" r="7" fill="#34D399" />
+              </svg>
+
+              <div class="flex items-center justify-between text-xs font-mono text-slate-300 border-t border-white/10 pt-3">
+                <span>5 FACETAS COGNITIVAS</span>
+                <span class="text-pink-300">ABI · PAT · TIM</span>
+              </div>
+            </div>
+            <!-- Floating foreground badge -->
+            <div class="parallax-fast absolute -bottom-4 -left-4 px-4 py-2.5 rounded-2xl bg-surface border border-pink-400/30 shadow-2xl flex items-center gap-2.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-pink-400"></span>
+              <span class="font-mono text-xs font-semibold text-pink-200">Inclusivity Bugs Detector</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ESCENA 02: EL PROBLEMA ("TALLA ESTÁNDAR")
+    ========================================================== -->
+    <section id="scene-1" class="scene" data-index="1">
+      <div class="absolute inset-0 pointer-events-none">
+        <div class="parallax-slow absolute top-1/4 left-1/3 w-[480px] h-[480px] rounded-full bg-amber-500/10 blur-[130px]"></div>
+      </div>
+
+      <div class="max-w-6xl w-full mx-auto space-y-8 relative z-10">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div class="reveal-item space-y-2">
+            <span class="font-mono text-xs uppercase tracking-widest text-amber-300">02 · El problema oculto</span>
+            <h2 class="font-display font-bold text-3xl sm:text-5xl text-white leading-tight">
+              Un molde único.<br/>
+              <span class="text-slate-400">Múltiples formas de pensar.</span>
+            </h2>
+          </div>
+
+          <!-- Interactive Mode Switch -->
+          <div class="reveal-item delay-1 inline-flex p-1.5 rounded-2xl bg-surface border border-white/10 self-start">
+            <button id="toggle-default-user" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-amber-400/20 text-amber-200 border border-amber-400/40">
+              Usuario por defecto
+            </button>
+            <button id="toggle-diverse-user" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white border border-transparent">
+              Diversidad cognitiva real
+            </button>
+          </div>
+        </div>
+
+        <!-- Interactive Bifurcation Canvas -->
+        <div class="reveal-item delay-2 glass-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div class="lg:col-span-8">
+              <svg id="talla-svg" viewBox="0 0 640 270" class="w-full h-auto">
+                <!-- Start Node -->
+                <circle cx="55" cy="135" r="14" fill="#F8FAFC" />
+                <text x="55" y="170" text-anchor="middle" fill="#CBD5E1" font-size="11" font-family="JetBrains Mono">INICIO</text>
+
+                <!-- Straight "Default User" Highway -->
+                <line x1="70" y1="135" x2="575" y2="135" stroke="#FBBF24" stroke-width="5" stroke-linecap="round" />
+                <text x="320" y="118" text-anchor="middle" fill="#FDE68A" font-size="12" font-family="JetBrains Mono">RUTA ASUMIDA: EXPLORAR SIN MIEDO</text>
+
+                <!-- Alternative Pathways (highlight when toggled) -->
+                <g id="diverse-paths" class="transition-opacity duration-500 opacity-35">
+                  <path d="M 70 135 C 180 35, 430 35, 575 125" stroke="#F472B6" stroke-width="4" fill="none" stroke-dasharray="7 6" />
+                  <path d="M 70 135 C 180 235, 430 235, 575 145" stroke="#38BDF8" stroke-width="4" fill="none" stroke-dasharray="7 6" />
+                  <text x="320" y="42" text-anchor="middle" fill="#F9A8D4" font-size="11" font-family="JetBrains Mono">RUTA INTEGRAL · VERIFICAR ANTES DE ACTUAR</text>
+                  <text x="320" y="242" text-anchor="middle" fill="#7DD3FC" font-size="11" font-family="JetBrains Mono">RUTA GUIADA · CONFIRMACIÓN PASO A PASO</text>
+                </g>
+
+                <!-- Friction / Bug Markers -->
+                <g id="bug-nodes">
+                  <g class="cursor-pointer group" onclick="highlightBugPill(0)">
+                    <circle cx="215" cy="135" r="16" fill="#EF4444" fill-opacity="0.25" />
+                    <circle cx="215" cy="135" r="7" fill="#F87171" />
+                  </g>
+                  <g class="cursor-pointer group" onclick="highlightBugPill(1)">
+                    <circle cx="335" cy="135" r="16" fill="#EF4444" fill-opacity="0.25" />
+                    <circle cx="335" cy="135" r="7" fill="#F87171" />
+                  </g>
+                  <g class="cursor-pointer group" onclick="highlightBugPill(2)">
+                    <circle cx="455" cy="135" r="16" fill="#EF4444" fill-opacity="0.25" />
+                    <circle cx="455" cy="135" r="7" fill="#F87171" />
+                  </g>
+                </g>
+
+                <!-- Goal Node -->
+                <circle cx="585" cy="135" r="14" fill="#34D399" />
+                <text x="585" y="170" text-anchor="middle" fill="#A7F3D0" font-size="11" font-family="JetBrains Mono">META</text>
+              </svg>
+            </div>
+
+            <!-- Floating Keyword Pills for Inclusivity Bugs -->
+            <div class="lg:col-span-4 space-y-3">
+              <div class="font-mono text-xs text-pink-300 uppercase tracking-wider mb-1">Inclusivity Bugs detectados</div>
+
+              <button onclick="highlightBugPill(0)" id="bug-pill-0" class="bug-pill w-full text-left p-3.5 rounded-2xl bg-white/5 hover:bg-pink-500/15 border border-pink-400/30 transition-all">
+                <div class="flex items-center justify-between">
+                  <span class="font-display font-bold text-base text-white">01 · Riesgo oculto</span>
+                  <span class="font-mono text-[11px] text-pink-300">¿Es reversible?</span>
+                </div>
+                <p class="text-xs text-slate-400 mt-1">Botones sin vista previa frenan a quien evalúa consecuencias.</p>
+              </button>
+
+              <button onclick="highlightBugPill(1)" id="bug-pill-1" class="bug-pill w-full text-left p-3.5 rounded-2xl bg-white/5 hover:bg-sky-500/15 border border-white/10 transition-all">
+                <div class="flex items-center justify-between">
+                  <span class="font-display font-bold text-base text-white">02 · Rutas opacas</span>
+                  <span class="font-mono text-[11px] text-sky-300">Sin contexto</span>
+                </div>
+                <p class="text-xs text-slate-400 mt-1">Exige adivinar el orden en vez de reunir información completa.</p>
+              </button>
+
+              <button onclick="highlightBugPill(2)" id="bug-pill-2" class="bug-pill w-full text-left p-3.5 rounded-2xl bg-white/5 hover:bg-amber-500/15 border border-white/10 transition-all">
+                <div class="flex items-center justify-between">
+                  <span class="font-display font-bold text-base text-white">03 · Autoinculpación</span>
+                  <span class="font-mono text-[11px] text-amber-300">Error críptico</span>
+                </div>
+                <p class="text-xs text-slate-400 mt-1">Ante un fallo ambiguo, el usuario duda de sí mismo y abandona.</p>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ESCENA 03: MÉTODO GENDERMAG (ABI · PAT · TIM)
+    ========================================================== -->
+    <section id="scene-2" class="scene" data-index="2">
+      <div class="absolute inset-0 pointer-events-none">
+        <div id="persona-ambient-glow" class="parallax-slow absolute top-1/3 right-1/4 w-[480px] h-[480px] rounded-full bg-pink-500/15 blur-[130px] transition-colors duration-700"></div>
+      </div>
+
+      <div class="max-w-6xl w-full mx-auto space-y-7 relative z-10">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div class="reveal-item">
+            <span class="font-mono text-xs uppercase tracking-widest text-pink-300">03 · Método GenderMag</span>
+            <h2 class="font-display font-bold text-3xl sm:text-5xl text-white mt-1">
+              Tres personas. <span class="text-slate-400">Cinco facetas.</span>
+            </h2>
+          </div>
+
+          <!-- Persona Selector Tabs -->
+          <div class="reveal-item delay-1 flex gap-2.5 bg-surface p-1.5 rounded-2xl border border-white/10">
+            <button onclick="selectPersona('abi')" id="tab-abi" class="persona-tab px-5 py-2.5 rounded-xl font-display font-bold text-sm transition-all bg-pink-500/20 text-pink-200 border border-pink-400/50 shadow-lg">
+              ABI
+            </button>
+            <button onclick="selectPersona('pat')" id="tab-pat" class="persona-tab px-5 py-2.5 rounded-xl font-display font-bold text-sm transition-all text-slate-400 hover:text-white border border-transparent">
+              PAT
+            </button>
+            <button onclick="selectPersona('tim')" id="tab-tim" class="persona-tab px-5 py-2.5 rounded-xl font-display font-bold text-sm transition-all text-slate-400 hover:text-white border border-transparent">
+              TIM
+            </button>
+          </div>
+        </div>
+
+        <!-- Persona Interactive Explorer -->
+        <div class="reveal-item delay-2 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left: Geometric Avatar & Reaction Card -->
+          <div class="lg:col-span-4 glass-card rounded-3xl p-6 flex flex-col justify-between">
+            <div class="flex items-center gap-4">
+              <div id="persona-avatar-box" class="w-20 h-20 rounded-2xl bg-pink-500/20 border border-pink-400/40 flex items-center justify-center shrink-0 transition-all duration-500">
+                <svg id="persona-svg" viewBox="0 0 80 80" class="w-14 h-14">
+                  <circle cx="40" cy="28" r="13" fill="#F472B6" />
+                  <path d="M18 66 C18 49, 62 49, 62 66" fill="#F472B6" fill-opacity="0.75" />
+                </svg>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 id="persona-name" class="font-display font-extrabold text-3xl text-white">Abi</h3>
+                  <span id="persona-tag" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-pink-500/20 text-pink-200 border border-pink-400/30">Menos apoyada</span>
+                </div>
+                <p id="persona-tagline" class="text-xs text-slate-300 mt-1">Usa la tecnología como medio para lograr una meta concreta.</p>
+              </div>
+            </div>
+
+            <!-- Reaction to failure indicator -->
+            <div id="persona-reaction-box" class="mt-6 p-4 rounded-2xl bg-pink-500/10 border border-pink-400/30 transition-all duration-500">
+              <div class="font-mono text-[11px] uppercase tracking-wider text-pink-300">Reacción ante un fallo del sistema</div>
+              <div id="persona-reaction" class="font-display font-bold text-lg text-white mt-1">
+                "Seguramente hice algo mal" → Abandona
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: 5 Cognitive Facets Animated Meters -->
+          <div class="lg:col-span-8 glass-card rounded-3xl p-6 sm:p-7 space-y-4">
+            <div class="flex items-center justify-between text-xs font-mono text-slate-400 pb-1 border-b border-white/10">
+              <span>FACETA COGNITIVA</span>
+              <span>PERFIL ACTIVO</span>
+            </div>
+
+            <!-- Facet 1 -->
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs sm:text-sm">
+                <span class="font-semibold text-slate-200">1. Motivaciones</span>
+                <span id="f-val-0" class="font-mono text-pink-300 font-medium">Orientada a la tarea</span>
+              </div>
+              <div class="h-2.5 w-full bg-white/5 rounded-full overflow-hidden">
+                <div id="f-bar-0" class="h-full rounded-full bg-gradient-to-r from-pink-400 to-violet-400 transition-all duration-500" style="width: 25%;"></div>
+              </div>
+            </div>
+
+            <!-- Facet 2 -->
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs sm:text-sm">
+                <span class="font-semibold text-slate-200">2. Procesamiento de información</span>
+                <span id="f-val-1" class="font-mono text-pink-300 font-medium">Integral (reúne todo antes)</span>
+              </div>
+              <div class="h-2.5 w-full bg-white/5 rounded-full overflow-hidden">
+                <div id="f-bar-1" class="h-full rounded-full bg-gradient-to-r from-pink-400 to-violet-400 transition-all duration-500" style="width: 25%;"></div>
+              </div>
+            </div>
+
+            <!-- Facet 3 -->
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs sm:text-sm">
+                <span class="font-semibold text-slate-200">3. Autoeficacia computacional</span>
+                <span id="f-val-2" class="font-mono text-pink-300 font-medium">Menor frente a errores</span>
+              </div>
+              <div class="h-2.5 w-full bg-white/5 rounded-full overflow-hidden">
+                <div id="f-bar-2" class="h-full rounded-full bg-gradient-to-r from-pink-400 to-violet-400 transition-all duration-500" style="width: 30%;"></div>
+              </div>
+            </div>
+
+            <!-- Facet 4 -->
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs sm:text-sm">
+                <span class="font-semibold text-slate-200">4. Actitud ante el riesgo</span>
+                <span id="f-val-3" class="font-mono text-pink-300 font-medium">Evita acciones inciertas</span>
+              </div>
+              <div class="h-2.5 w-full bg-white/5 rounded-full overflow-hidden">
+                <div id="f-bar-3" class="h-full rounded-full bg-gradient-to-r from-pink-400 to-violet-400 transition-all duration-500" style="width: 22%;"></div>
+              </div>
+            </div>
+
+            <!-- Facet 5 -->
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs sm:text-sm">
+                <span class="font-semibold text-slate-200">5. Estilo de aprendizaje</span>
+                <span id="f-val-4" class="font-mono text-pink-300 font-medium">Por proceso guiado</span>
+              </div>
+              <div class="h-2.5 w-full bg-white/5 rounded-full overflow-hidden">
+                <div id="f-bar-4" class="h-full rounded-full bg-gradient-to-r from-pink-400 to-violet-400 transition-all duration-500" style="width: 24%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ESCENA 04: GITHUB BAJO LA LUPA (FORK · RAMAS · PR)
+    ========================================================== -->
+    <section id="scene-3" class="scene" data-index="3">
+      <div class="absolute inset-0 pointer-events-none">
+        <div class="parallax-slow absolute bottom-10 left-1/4 w-[450px] h-[450px] rounded-full bg-sky-500/10 blur-[130px]"></div>
+      </div>
+
+      <div class="max-w-6xl w-full mx-auto space-y-7 relative z-10">
+        <div class="reveal-item">
+          <span class="font-mono text-xs uppercase tracking-widest text-sky-300">04 · GitHub bajo la lupa</span>
+          <h2 class="font-display font-bold text-3xl sm:text-5xl text-white mt-1">
+            Anatomía de un primer <span class="text-sky-300">Pull Request</span>
+          </h2>
+          <p class="text-sm text-slate-400 mt-1">Haz clic en cada nodo del flujo para inspeccionar dónde ocurre la fricción.</p>
+        </div>
+
+        <!-- 4 Clickable Flow Nodes -->
+        <div class="reveal-item delay-1 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <button onclick="selectGHNode(0)" id="gh-node-0" class="gh-node text-left p-4 rounded-2xl bg-sky-500/15 border border-sky-400/50 transition-all">
+            <div class="font-mono text-xs text-sky-300">PASO 01</div>
+            <div class="font-display font-bold text-base sm:text-lg text-white mt-1">Fork vs. Clone</div>
+            <div class="mt-2 inline-block px-2 py-0.5 rounded bg-red-500/20 text-red-300 font-mono text-[10px]">Fricción Alta</div>
+          </button>
+
+          <button onclick="selectGHNode(1)" id="gh-node-1" class="gh-node text-left p-4 rounded-2xl glass-card hover:border-white/25 transition-all">
+            <div class="font-mono text-xs text-slate-400">PASO 02</div>
+            <div class="font-display font-bold text-base sm:text-lg text-white mt-1">Rama y edición</div>
+            <div class="mt-2 inline-block px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono text-[10px]">Fricción Media</div>
+          </button>
+
+          <button onclick="selectGHNode(2)" id="gh-node-2" class="gh-node text-left p-4 rounded-2xl glass-card hover:border-white/25 transition-all">
+            <div class="font-mono text-xs text-slate-400">PASO 03</div>
+            <div class="font-display font-bold text-base sm:text-lg text-white mt-1">Base vs. Compare</div>
+            <div class="mt-2 inline-block px-2 py-0.5 rounded bg-red-500/20 text-red-300 font-mono text-[10px]">Fricción Alta</div>
+          </button>
+
+          <button onclick="selectGHNode(3)" id="gh-node-3" class="gh-node text-left p-4 rounded-2xl glass-card hover:border-white/25 transition-all">
+            <div class="font-mono text-xs text-slate-400">PASO 04</div>
+            <div class="font-display font-bold text-base sm:text-lg text-white mt-1">Checks y envío PR</div>
+            <div class="mt-2 inline-block px-2 py-0.5 rounded bg-pink-500/20 text-pink-300 font-mono text-[10px]">Retroalimentación</div>
+          </button>
+        </div>
+
+        <!-- Inspector Panel -->
+        <div class="reveal-item delay-2 glass-card rounded-3xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-5 space-y-3">
+            <span id="gh-question-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/15 border border-red-400/30 font-mono text-xs text-red-200">
+              Pregunta GenderMag: ¿Sabrá qué hacer?
+            </span>
+            <h3 id="gh-detail-title" class="font-display font-bold text-2xl text-white">
+              Opciones juntas sin explicar reversibilidad
+            </h3>
+            <p id="gh-detail-desc" class="text-sm text-slate-300 leading-relaxed">
+              Fork, Clone y edición web aparecen sin aclarar qué copia se modifica ni si es seguro equivocarse.
+            </p>
+          </div>
+
+          <!-- Impact across Abi, Pat, Tim -->
+          <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="p-4 rounded-2xl bg-pink-500/10 border border-pink-400/30">
+              <div class="font-display font-bold text-pink-300 text-sm">ABI</div>
+              <p id="gh-impact-abi" class="text-xs text-slate-200 mt-1.5">Se detiene por temor a dañar el repositorio original.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-sky-500/10 border border-sky-400/30">
+              <div class="font-display font-bold text-sky-300 text-sm">PAT</div>
+              <p id="gh-impact-pat" class="text-xs text-slate-200 mt-1.5">Busca documentación externa antes de presionar algún botón.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-400/30">
+              <div class="font-display font-bold text-amber-300 text-sm">TIM</div>
+              <p id="gh-impact-tim" class="text-xs text-slate-200 mt-1.5">Hace clic para probar qué ocurre y retrocede si falla.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ESCENA 05: EVIDENCIA EMPÍRICA
+    ========================================================== -->
+    <section id="scene-4" class="scene" data-index="4">
+      <div class="absolute inset-0 pointer-events-none">
+        <div class="parallax-slow absolute top-1/4 right-1/3 w-[500px] h-[500px] rounded-full bg-emerald-500/10 blur-[140px]"></div>
+      </div>
+
+      <div class="max-w-6xl w-full mx-auto space-y-8 relative z-10">
+        <div class="reveal-item">
+          <span class="font-mono text-xs uppercase tracking-widest text-emerald-300">05 · Evidencia empírica</span>
+          <h2 class="font-display font-bold text-3xl sm:text-5xl text-white mt-1">
+            Datos reales, <span class="text-emerald-300">brechas medibles.</span>
+          </h2>
+        </div>
+
+        <!-- 3 Big Stat Cards -->
+        <div class="reveal-item delay-1 grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Card 1: Santos et al. 2023 -->
+          <div class="glass-card rounded-3xl p-6 flex flex-col justify-between border-t-2 border-t-emerald-400">
+            <div>
+              <div class="font-mono text-xs text-emerald-300">SANTOS ET AL. (2023) · GITHUB</div>
+              <div class="mt-4 flex items-baseline gap-3">
+                <span class="font-display font-extrabold text-3xl text-slate-400 line-through">67%</span>
+                <span class="text-emerald-400 font-bold">→</span>
+                <span class="stat-counter font-display font-extrabold text-5xl sm:text-6xl text-emerald-300" data-target="95">0</span>
+                <span class="font-display font-bold text-2xl text-emerald-300">%</span>
+              </div>
+              <p class="text-sm font-medium text-white mt-3">Tareas completadas tras rediseño con plugin (n = 75)</p>
+            </div>
+            <div class="mt-5 pt-3 border-t border-white/10">
+              <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                <div class="h-full bg-emerald-400 rounded-full transition-all duration-1000" style="width: 95%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: Padala et al. 2022 -->
+          <div class="glass-card rounded-3xl p-6 flex flex-col justify-between border-t-2 border-t-pink-400">
+            <div>
+              <div class="font-mono text-xs text-pink-300">PADALA ET AL. (2022) · OSS</div>
+              <div class="mt-4 flex items-baseline gap-4">
+                <div>
+                  <span class="stat-counter font-display font-extrabold text-5xl text-pink-300" data-target="73">0</span><span class="font-display font-bold text-xl text-pink-300">%</span>
+                  <div class="font-mono text-[10px] text-slate-400">PROFESIONALES</div>
+                </div>
+                <span class="text-white/20 text-2xl">/</span>
+                <div>
+                  <span class="stat-counter font-display font-extrabold text-5xl text-violet-300" data-target="63">0</span><span class="font-display font-bold text-xl text-violet-300">%</span>
+                  <div class="font-mono text-[10px] text-slate-400">MUJERES NOVATAS</div>
+                </div>
+              </div>
+              <p class="text-sm font-medium text-white mt-3">Barreras de entrada identificadas con sesgo de género</p>
+            </div>
+            <div class="mt-5 pt-3 border-t border-white/10 font-mono text-[11px] text-slate-400">
+              Validado con recorridos + diarios de uso
+            </div>
+          </div>
+
+          <!-- Card 3: Burnett et al. 2016 -->
+          <div class="glass-card rounded-3xl p-6 flex flex-col justify-between border-t-2 border-t-amber-400">
+            <div>
+              <div class="font-mono text-xs text-amber-300">BURNETT ET AL. (2016) · INDUSTRIA</div>
+              <div class="mt-4 flex items-baseline gap-2">
+                <span class="stat-counter font-display font-extrabold text-5xl sm:text-6xl text-amber-300" data-target="25">0</span>
+                <span class="font-display font-bold text-2xl text-amber-300">%</span>
+                <span class="text-xs font-mono text-slate-400 ml-1">(prom. 32% en 17 equipos)</span>
+              </div>
+              <p class="text-sm font-medium text-white mt-3">Funciones comerciales con problemas de inclusión</p>
+            </div>
+            <div class="mt-5 pt-3 border-t border-white/10 font-mono text-[11px] text-slate-400">
+              Estudio de campo en 3 empresas tech
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ESCENA 06: IMPACTO Y MATICES
+    ========================================================== -->
+    <section id="scene-5" class="scene" data-index="5">
+      <div class="absolute inset-0 pointer-events-none">
+        <div class="parallax-slow absolute top-1/3 left-1/4 w-[480px] h-[480px] rounded-full bg-violet-500/15 blur-[130px]"></div>
+      </div>
+
+      <div class="max-w-6xl w-full mx-auto space-y-8 relative z-10">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div class="reveal-item">
+            <span class="font-mono text-xs uppercase tracking-widest text-violet-300">06 · Impacto y matices</span>
+            <h2 class="font-display font-bold text-3xl sm:text-5xl text-white mt-1">
+              Cuando se corrige la interfaz,<br/>
+              <span class="text-violet-300">mejora todo el ecosistema.</span>
+            </h2>
+          </div>
+
+          <!-- Central Nuance Switch -->
+          <button id="nuance-toggle-btn" onclick="toggleNuanceMode()" class="reveal-item delay-1 group flex items-center gap-3 px-5 py-3 rounded-2xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/50 text-left transition-all">
+            <span id="nuance-dot" class="w-3.5 h-3.5 rounded-full bg-violet-300 shadow-[0_0_12px_#C4B5FD]"></span>
+            <div>
+              <div class="font-display font-bold text-sm text-white">Tendencia estadística ≠ Regla individual</div>
+              <div id="nuance-sub" class="font-mono text-[11px] text-violet-200">Clic para ver distribución real</div>
+            </div>
+          </button>
+        </div>
+
+        <!-- 3 Impact Pillars + Nuance Visualizer -->
+        <div class="reveal-item delay-2 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="glass-card rounded-3xl p-5 flex flex-col justify-between">
+              <div class="w-10 h-10 rounded-xl bg-pink-500/20 text-pink-300 flex items-center justify-center font-display font-bold">01</div>
+              <div class="mt-6">
+                <h3 class="font-display font-bold text-lg text-white">Permanencia</h3>
+                <p class="text-xs text-slate-300 mt-1.5">Menos abandono tras el primer error en herramientas colaborativas.</p>
+              </div>
+            </div>
+
+            <div class="glass-card rounded-3xl p-5 flex flex-col justify-between">
+              <div class="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-300 flex items-center justify-center font-display font-bold">02</div>
+              <div class="mt-6">
+                <h3 class="font-display font-bold text-lg text-white">Pertenencia</h3>
+                <p class="text-xs text-slate-300 mt-1.5">Interfaces sin estereotipos elevan el interés en computación (Metaxa-Kakavouli et al., 2018).</p>
+              </div>
+            </div>
+
+            <div class="glass-card rounded-3xl p-5 flex flex-col justify-between">
+              <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center font-display font-bold">03</div>
+              <div class="mt-6">
+                <h3 class="font-display font-bold text-lg text-white">Calidad técnica</h3>
+                <p class="text-xs text-slate-300 mt-1.5">PRs más ordenados y mayor éxito tanto en mujeres como en hombres (Vorvoreanu et al., 2019).</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Nuance Card -->
+          <div id="nuance-card" class="lg:col-span-5 glass-card rounded-3xl p-6 flex flex-col justify-between border border-violet-400/30 transition-all duration-500">
+            <div class="font-mono text-xs text-violet-300 uppercase">Lectura crítica de ingeniería</div>
+            <p id="nuance-text" class="font-display font-semibold text-xl text-white leading-snug my-4">
+              "No todas las mujeres son Abi ni todos los hombres son Tim: lo que importa es soportar las facetas cognitivas."
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <span class="px-2.5 py-1 rounded-lg bg-pink-500/15 text-pink-200 font-mono text-[11px]">Diversidad cognitiva</span>
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-200 font-mono text-[11px]">Beneficio universal</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ESCENA 07: REDISEÑO CONCEPTUAL (ANTES VS. DESPUÉS)
+    ========================================================== -->
+    <section id="scene-6" class="scene" data-index="6">
+      <div class="absolute inset-0 pointer-events-none">
+        <div class="parallax-slow absolute bottom-1/4 right-1/4 w-[480px] h-[480px] rounded-full bg-emerald-400/10 blur-[130px]"></div>
+      </div>
+
+      <div class="max-w-6xl w-full mx-auto space-y-6 relative z-10">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="reveal-item">
+            <span class="font-mono text-xs uppercase tracking-widest text-emerald-300">07 · Propuesta de rediseño</span>
+            <h2 class="font-display font-bold text-3xl sm:text-4xl text-white mt-1">
+              GitHub PR: <span id="redesign-headline" class="text-emerald-300">Modo Inclusivo Activo</span>
+            </h2>
+          </div>
+
+          <!-- Before / After Switch -->
+          <div class="reveal-item delay-1 inline-flex p-1.5 rounded-2xl bg-surface border border-white/10 self-start">
+            <button onclick="setRedesignState(false)" id="btn-before" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition-all">
+              Diseño Actual
+            </button>
+            <button onclick="setRedesignState(true)" id="btn-after" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 transition-all">
+              Rediseño GenderMag
+            </button>
+          </div>
+        </div>
+
+        <!-- Interactive Mockup + 4 Improvements -->
+        <div class="reveal-item delay-2 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Interactive GitHub PR Mockup Window -->
+          <div class="lg:col-span-7 glass-card rounded-3xl p-5 sm:p-6 border border-white/15 flex flex-col justify-between">
+            <div>
+              <!-- Mockup Top Bar -->
+              <div class="flex items-center justify-between pb-3 border-b border-white/10">
+                <div class="flex items-center gap-2 font-mono text-xs text-slate-300">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                  <span>repo-unam / pull-request #1</span>
+                </div>
+                <span id="mock-mode-badge" class="px-2.5 py-0.5 rounded-full font-mono text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                  Guía paso a paso: ON
+                </span>
+              </div>
+
+              <!-- Subgoals Bar (Visible in Redesign) -->
+              <div id="mock-subgoals" class="mt-4 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-400/30 transition-all duration-300">
+                <div class="flex items-center justify-between text-[11px] font-mono text-emerald-200 mb-2">
+                  <span>PROGRESO VERIFICADO (3/4 COMPLETADO)</span>
+                  <span>Seguro y reversible</span>
+                </div>
+                <div class="grid grid-cols-4 gap-1.5 text-[10px] font-mono text-center">
+                  <div class="py-1 rounded bg-emerald-400/30 text-white">1. Fork ✓</div>
+                  <div class="py-1 rounded bg-emerald-400/30 text-white">2. Rama ✓</div>
+                  <div class="py-1 rounded bg-emerald-400/30 text-white">3. Reglas ✓</div>
+                  <div class="py-1 rounded bg-white/10 text-emerald-200">4. Enviar PR</div>
+                </div>
+              </div>
+
+              <!-- Dynamic Preview Area -->
+              <div id="mock-preview-box" class="mt-4 p-4 rounded-2xl bg-obsidian/80 border border-white/10 space-y-2">
+                <div id="mock-preview-tag" class="font-mono text-[11px] text-emerald-300">VISTA PREVIA DE IMPACTO</div>
+                <div id="mock-preview-title" class="font-display font-bold text-base text-white">
+                  Tus cambios solo modifican tu copia personal (fork)
+                </div>
+                <p id="mock-preview-text" class="text-xs text-slate-300">
+                  El repositorio original permanece intacto hasta que un mantenedor apruebe tu propuesta. Puedes revertir este paso en cualquier momento.
+                </p>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between">
+              <span id="mock-footer-note" class="font-mono text-[11px] text-slate-400">CONTRIBUTING.md resumido en contexto</span>
+              <span class="px-3.5 py-1.5 rounded-xl bg-emerald-500 text-obsidian font-display font-bold text-xs">
+                Crear Pull Request
+              </span>
+            </div>
+          </div>
+
+          <!-- 4 Clickable Feature Selectors -->
+          <div class="lg:col-span-5 space-y-2.5">
+            <button onclick="previewFeature(0)" id="feat-0" class="feat-btn w-full text-left p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 transition-all">
+              <div class="font-display font-bold text-sm text-white">01 · Modo guía opcional</div>
+              <div class="text-xs text-slate-300 mt-0.5">Explica alcance y reversibilidad antes de cada clic.</div>
+            </button>
+
+            <button onclick="previewFeature(1)" id="feat-1" class="feat-btn w-full text-left p-3.5 rounded-2xl glass-card hover:border-white/25 transition-all">
+              <div class="font-display font-bold text-sm text-white">02 · Barra de subobjetivos</div>
+              <div class="text-xs text-slate-300 mt-0.5">Confirmación explícita de avance en cada etapa.</div>
+            </button>
+
+            <button onclick="previewFeature(2)" id="feat-2" class="feat-btn w-full text-left p-3.5 rounded-2xl glass-card hover:border-white/25 transition-all">
+              <div class="font-display font-bold text-sm text-white">03 · Errores Why / Where / Fix</div>
+              <div class="text-xs text-slate-300 mt-0.5">Traduce conflictos técnicos a soluciones accionables.</div>
+            </button>
+
+            <button onclick="previewFeature(3)" id="feat-3" class="feat-btn w-full text-left p-3.5 rounded-2xl glass-card hover:border-white/25 transition-all">
+              <div class="font-display font-bold text-sm text-white">04 · Guías en contexto</div>
+              <div class="text-xs text-slate-300 mt-0.5">Integra reglas CONTRIBUTING justo antes de enviar.</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ESCENA 08: VIABILIDAD, LÍMITES Y CIERRE
+    ========================================================== -->
+    <section id="scene-7" class="scene" data-index="7">
+      <div class="absolute inset-0 pointer-events-none">
+        <div class="parallax-slow absolute top-1/4 left-1/3 w-[520px] h-[520px] rounded-full bg-pink-500/15 blur-[140px]"></div>
+      </div>
+
+      <div class="max-w-6xl w-full mx-auto space-y-8 relative z-10">
+        <div class="reveal-item text-center max-w-3xl mx-auto space-y-3">
+          <span class="font-mono text-xs uppercase tracking-widest text-pink-300">08 · Viabilidad y compromiso ético</span>
+          <h2 class="font-display font-extrabold text-3xl sm:text-5xl text-white leading-tight">
+            Diseñar con perspectiva de género es hacer <span class="text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-sky-300">mejor ingeniería.</span>
+          </h2>
+        </div>
+
+        <!-- 3 Clean Pillars -->
+        <div class="reveal-item delay-1 grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div class="glass-card rounded-3xl p-6 space-y-3">
+            <div class="font-mono text-xs text-emerald-300">VIABILIDAD TÉCNICA</div>
+            <h3 class="font-display font-bold text-xl text-white">Extensión web modular</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Implementable sobre el DOM sin alterar el núcleo de GitHub. Depurar arquitectura de información reduce hasta <span class="text-emerald-300 font-semibold">90%</span> de inclusivity bugs (Guizani et al., 2022).
+            </p>
+          </div>
+
+          <div class="glass-card rounded-3xl p-6 space-y-3">
+            <div class="font-mono text-xs text-amber-300">ALCANCE Y LÍMITES</div>
+            <h3 class="font-display font-bold text-xl text-white">Más allá de datos binarios</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Gran parte de la literatura previa evalúa muestras binarias; el reto actual es incluir identidades no binarias e interseccionalidad.
+            </p>
+          </div>
+
+          <div class="glass-card rounded-3xl p-6 space-y-3">
+            <div class="font-mono text-xs text-pink-300">ÉTICA PROFESIONAL</div>
+            <h3 class="font-display font-bold text-xl text-white">Cuestionar lo "neutral"</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Toda interfaz toma postura. Auditar sesgos cognitivos garantiza acceso equitativo al desarrollo de software.
+            </p>
+          </div>
+        </div>
+
+        <!-- Action Bar -->
+        <div class="reveal-item delay-2 flex flex-wrap items-center justify-center gap-4 pt-2">
+          <button onclick="openPresenterDrawer()" class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-pink-500 to-violet-600 hover:from-pink-400 hover:to-violet-500 text-white font-semibold text-sm shadow-xl transition-all active:scale-95">
+            Abrir Modo Expositor (Guion y Equipo UNAM)
+          </button>
+          <button onclick="goToScene(0)" class="px-6 py-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 font-semibold text-sm transition-all">
+            Reiniciar viaje ↑
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       DRAWER / MODAL OCULTO: MODO EXPOSITOR (UNAM + GUION + APA)
+  ========================================================== -->
+  <div id="presenter-modal" class="fixed inset-0 z-50 hidden">
+    <!-- Backdrop -->
+    <div id="presenter-backdrop" onclick="closePresenterDrawer()" class="absolute inset-0 bg-black/75 backdrop-blur-sm transition-opacity"></div>
+
+    <!-- Drawer Panel -->
+    <aside class="absolute right-0 top-0 bottom-0 w-full max-w-2xl bg-surface border-l border-white/15 shadow-2xl flex flex-col z-10">
+      <!-- Drawer Header -->
+      <div class="p-5 border-b border-white/10 flex items-center justify-between bg-obsidian/60">
+        <div>
+          <span class="font-mono text-[11px] text-pink-300 uppercase tracking-wider">Panel Académico y Logístico</span>
+          <h3 class="font-display font-bold text-xl text-white">Modo Expositor · UNAM</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <!-- Built-in Practice Timer -->
+          <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 font-mono text-xs">
+            <span id="timer-display" class="text-emerald-300 font-semibold">00:00</span>
+            <button id="timer-toggle" onclick="toggleTimer()" class="text-slate-300 hover:text-white underline">Iniciar</button>
+            <button onclick="resetTimer()" class="text-slate-500 hover:text-slate-300">↺</button>
+          </div>
+          <button onclick="closePresenterDrawer()" class="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300" aria-label="Cerrar panel">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Drawer Tabs -->
+      <div class="px-5 pt-3 border-b border-white/10 flex gap-2 bg-obsidian/30">
+        <button onclick="switchDrawerTab('script')" id="dtab-script" class="dtab px-3.5 py-2 text-xs font-semibold rounded-t-xl bg-pink-500/20 text-pink-200 border-b-2 border-pink-400">
+          Guion (6 Participantes)
+        </button>
+        <button onclick="switchDrawerTab('credits')" id="dtab-credits" class="dtab px-3.5 py-2 text-xs font-semibold rounded-t-xl text-slate-400 hover:text-white">
+          Portada y Equipo
+        </button>
+        <button onclick="switchDrawerTab('apa')" id="dtab-apa" class="dtab px-3.5 py-2 text-xs font-semibold rounded-t-xl text-slate-400 hover:text-white">
+          Referencias APA 7.ª
+        </button>
+      </div>
+
+      <!-- Drawer Scrollable Content -->
+      <div class="p-6 overflow-y-auto drawer-scroll flex-1 space-y-5 text-sm text-slate-300">
+
+        <!-- TAB 1: SCRIPT FOR 6 PARTICIPANTS -->
+        <div id="dcontent-script" class="space-y-4">
+          <div class="p-3.5 rounded-2xl bg-pink-500/10 border border-pink-400/25 text-xs text-pink-200 flex items-center justify-between">
+            <span>Duración total sugerida: <strong>12 minutos</strong> (~2 min por integrante)</span>
+            <span class="font-mono">8 Escenas</span>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
+            <div class="flex justify-between font-mono text-xs text-pink-300">
+              <span>PARTICIPANTE 1 · ESCENAS 01 Y 02</span>
+              <span>~2:00 min</span>
+            </div>
+            <p class="text-xs text-slate-200 leading-relaxed">
+              "Buenas tardes. Presentamos nuestro proyecto sobre sesgo de género en interfaces usando GenderMag enfocado en GitHub. Aunque solemos pensar que el software es neutral, muchas interfaces se diseñan para un usuario estándar que explora sin miedo, generando fallas de inclusión o <em>inclusivity bugs</em>."
+            </p>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
+            <div class="flex justify-between font-mono text-xs text-sky-300">
+              <span>PARTICIPANTE 2 · ESCENA 03</span>
+              <span>~2:00 min</span>
+            </div>
+            <p class="text-xs text-slate-200 leading-relaxed">
+              "GenderMag evalúa cinco facetas cognitivas mediante tres personas: Abi, Pat y Tim. Los equipos suelen diseñar pensando en Tim, quien tolera el riesgo y aprende probando, dejando sin apoyo a Abi, que prefiere información completa y tiende a culparse cuando algo falla."
+            </p>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
+            <div class="flex justify-between font-mono text-xs text-amber-300">
+              <span>PARTICIPANTE 3 · ESCENA 04</span>
+              <span>~2:00 min</span>
+            </div>
+            <p class="text-xs text-slate-200 leading-relaxed">
+              "En GitHub recorrimos el flujo de un primer Pull Request con las tres preguntas de GenderMag. Detectamos fricción al elegir entre fork o clonar, al seleccionar ramas base y compare, y al interpretar mensajes técnicos poco claros sobre si el avance fue correcto."
+            </p>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
+            <div class="flex justify-between font-mono text-xs text-emerald-300">
+              <span>PARTICIPANTE 4 · ESCENAS 05 Y 06</span>
+              <span>~2:00 min</span>
+            </div>
+            <p class="text-xs text-slate-200 leading-relaxed">
+              "La evidencia respalda este diagnóstico: Santos et al. (2023) lograron subir de 67% a 95% las tareas completadas en GitHub al rediseñar el flujo. Aclaramos que no todas las mujeres son Abi ni todos los hombres son Tim; corregir la interfaz mejora la experiencia para todas las personas."
+            </p>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
+            <div class="flex justify-between font-mono text-xs text-violet-300">
+              <span>PARTICIPANTE 5 · ESCENA 07</span>
+              <span>~2:00 min</span>
+            </div>
+            <p class="text-xs text-slate-200 leading-relaxed">
+              "Nuestro rediseño incorpora cuatro mejoras: un modo guía opcional que explica si una acción es reversible, una barra de subobjetivos con confirmación de avance, mensajes de error bajo la lógica Why/Where/Fix y las reglas de contribución integradas en contexto."
+            </p>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
+            <div class="flex justify-between font-mono text-xs text-pink-300">
+              <span>PARTICIPANTE 6 · ESCENA 08</span>
+              <span>~2:00 min</span>
+            </div>
+            <p class="text-xs text-slate-200 leading-relaxed">
+              "La propuesta es viable mediante una extensión web modular y se apoya en depuración de arquitectura de información que reduce hasta 90% los inclusivity bugs. Reconocemos la necesidad de ampliar estudios más allá de datos binarios. Muchas gracias por su atención."
+            </p>
+          </div>
+        </div>
+
+        <!-- TAB 2: INSTITUTIONAL CREDITS & TEAM -->
+        <div id="dcontent-credits" class="hidden space-y-5">
+          <div class="p-5 rounded-2xl bg-white/5 border border-white/10 space-y-2 text-center">
+            <div class="font-display font-bold text-lg text-white">Universidad Nacional Autónoma de México</div>
+            <div class="text-sm text-slate-300">Facultad de Ingeniería · División de Ciencias Básicas</div>
+            <div class="font-mono text-xs text-pink-300">Semestre 2027-1</div>
+            <div class="pt-3 border-t border-white/10 space-y-1">
+              <div class="text-xs text-slate-400">Asignatura</div>
+              <div class="font-semibold text-white">Igualdad de Género en Ingeniería</div>
+              <div class="text-xs text-slate-400 pt-2">Profesor</div>
+              <div class="font-semibold text-white">José Salvador Salinas Telésforo</div>
+            </div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-white/5 border border-white/10 space-y-3">
+            <div class="font-mono text-xs text-sky-300 uppercase">Integrantes del Equipo (6)</div>
+            <ul class="space-y-2 text-sm text-slate-200">
+              <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-pink-400"></span> Avila Monroy Emilio</li>
+              <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-pink-400"></span> Gonzalez Navarro Mario Alberto</li>
+              <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-pink-400"></span> Hernandez Reyes Isaac Josue</li>
+              <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-pink-400"></span> Juarez Quintero Francisco Emiliano</li>
+              <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-pink-400"></span> Tinoco Puebla Angel Antonio</li>
+              <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-pink-400"></span> Diego Armando Jimenez Carmona</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- TAB 3: APA 7TH REFERENCES -->
+        <div id="dcontent-apa" class="hidden space-y-3 text-xs leading-relaxed text-slate-300">
+          <div class="font-mono text-[11px] text-emerald-300 uppercase">Referencias verificadas (APA 7.ª ed.)</div>
+          <p class="pl-4 -indent-4">Burnett, M., Stumpf, S., Macbeth, J., Makri, S., Beckwith, L., Kwan, I., Peters, A., &amp; Jernigan, W. (2016). GenderMag: A method for evaluating software's gender inclusiveness. <em>Interacting with Computers</em>, <em>28</em>(6), 760–787. https://doi.org/10.1093/iwc/iwv046</p>
+          <p class="pl-4 -indent-4">GenderMag Project. (s. f.). <em>The GenderMag method</em>. https://gendermag.org/gendermag.php</p>
+          <p class="pl-4 -indent-4">Padala, H. S., Mendez, C., Fronchetti, F., Steinmacher, I., Steine-Hanson, Z., Hilderbrand, C., Horvath, A., Hill, C., Simpson, L., Burnett, M., Gerosa, M., &amp; Sarma, A. (2022). How gender-biased tools shape newcomer experiences in OSS projects. <em>IEEE Transactions on Software Engineering</em>, <em>48</em>(1), 241–259. https://doi.org/10.1109/TSE.2020.2984173</p>
+          <p class="pl-4 -indent-4">Santos, I., Pimentel, J. F., Wiese, I., Steinmacher, I., Sarma, A., &amp; Gerosa, M. A. (2023). Designing for cognitive diversity: Improving the GitHub experience for newcomers. En <em>2023 IEEE/ACM 45th International Conference on Software Engineering: Software Engineering in Society (ICSE-SEIS)</em> (pp. 1–12). IEEE. https://doi.org/10.1109/ICSE-SEIS58686.2023.00007</p>
+          <p class="pl-4 -indent-4">Vorvoreanu, M., Zhang, L., Huang, Y.-H., Hilderbrand, C., Steine-Hanson, Z., &amp; Burnett, M. (2019). From gender biases to gender-inclusive design: An empirical investigation. En <em>Proceedings of the 2019 CHI Conference on Human Factors in Computing Systems</em> (pp. 1–14). ACM. https://doi.org/10.1145/3290605.3300283</p>
+
+          <div class="font-mono text-[11px] text-amber-300 uppercase pt-3">Referencias marcadas para verificar datos editoriales</div>
+          <p class="pl-4 -indent-4"><span class="text-amber-300 font-mono">[VERIFICAR]</span> Burnett, M., Peters, A., Hill, C., &amp; Elarief, N. (2016). Finding gender-inclusiveness software issues with GenderMag: A field investigation. En <em>Proceedings of the 2016 CHI Conference on Human Factors in Computing Systems</em>. ACM.</p>
+          <p class="pl-4 -indent-4"><span class="text-amber-300 font-mono">[VERIFICAR]</span> Guizani, M., Steinmacher, I., Emard, J., Fallatah, A., Burnett, M., &amp; Sarma, A. (2022). How to debug inclusivity bugs? A debugging process with information architecture. En <em>2022 IEEE/ACM 44th International Conference on Software Engineering: Software Engineering in Society (ICSE-SEIS)</em>. ACM.</p>
+          <p class="pl-4 -indent-4"><span class="text-amber-300 font-mono">[VERIFICAR]</span> Metaxa-Kakavouli, D., Wang, K., Landay, J. A., &amp; Hancock, J. T. (2018). Gender-inclusive design: Sense of belonging and bias in web interfaces. En <em>Proceedings of the 2018 CHI Conference on Human Factors in Computing Systems</em>. ACM.</p>
+          <p class="pl-4 -indent-4"><span class="text-amber-300 font-mono">[VERIFICAR]</span> Murphy-Hill, E., Elizondo, A., Murillo, A., Harbach, M., Vasilescu, B., Carlson, D., &amp; Dessloch, F. (2024). Estudio sobre GenderMag en Google Critique. En <em>Proceedings of the 46th International Conference on Software Engineering (ICSE 2024)</em>.</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- =========================================================
+       INTERACTIVE LOGIC
+  ========================================================== -->
+  <script>
+    const container = document.getElementById('scenes-container');
+    const scenes = Array.from(document.querySelectorAll('.scene'));
+    const navDots = Array.from(document.querySelectorAll('.nav-dot'));
+    const hudCounter = document.getElementById('hud-counter');
+    const topProgress = document.getElementById('top-progress');
+    let currentScene = 0;
+    let countersAnimated = false;
+
+    // 1. Cursor Parallax
+    window.addEventListener('mousemove', (e) => {
+      const x = e.clientX - window.innerWidth / 2;
+      const y = e.clientY - window.innerHeight / 2;
+      document.documentElement.style.setProperty('--mx', `${x}px`);
+      document.documentElement.style.setProperty('--my', `${y}px`);
+    });
+
+    // 2. Scene Navigation & Observer
+    function goToScene(index) {
+      const clamped = Math.max(0, Math.min(scenes.length - 1, index));
+      scenes[clamped].scrollIntoView({ behavior: 'smooth' });
+    }
+
+    document.getElementById('btn-prev').addEventListener('click', () => goToScene(currentScene - 1));
+    document.getElementById('btn-next').addEventListener('click', () => goToScene(currentScene + 1));
+
+    navDots.forEach((dot) => {
+      dot.addEventListener('click', () => {
+        goToScene(parseInt(dot.dataset.target, 10));
+      });
+    });
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const idx = parseInt(entry.target.dataset.index, 10);
+          currentScene = idx;
+          scenes.forEach((s, i) => s.classList.toggle('is-active', i === idx));
+          navDots.forEach((d, i) => d.classList.toggle('active', i === idx));
+          hudCounter.textContent = `0${idx + 1} / 08`;
+          topProgress.style.width = `${((idx + 1) / scenes.length) * 100}%`;
+
+          if (idx === 4 && !countersAnimated) {
+            animateCounters();
+            countersAnimated = true;
+          }
+        }
+      });
+    }, { root: container, threshold: 0.55 });
+
+    scenes.forEach((scene) => observer.observe(scene));
+
+    // Keyboard shortcuts (Arrow Up/Down + 'E' for Presenter Drawer + Escape)
+    window.addEventListener('keydown', (e) => {
+      const modalOpen = !document.getElementById('presenter-modal').classList.contains('hidden');
+      if (e.key === 'e' || e.key === 'E') {
+        modalOpen ? closePresenterDrawer() : openPresenterDrawer();
+        return;
+      }
+      if (e.key === 'Escape' && modalOpen) {
+        closePresenterDrawer();
+        return;
+      }
+      if (!modalOpen) {
+        if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+          e.preventDefault();
+          goToScene(currentScene + 1);
+        } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+          e.preventDefault();
+          goToScene(currentScene - 1);
+        }
+      }
+    });
+
+    // 3. Scene 02: Talla Estándar Toggle & Bug Pills
+    const btnDefaultUser = document.getElementById('toggle-default-user');
+    const btnDiverseUser = document.getElementById('toggle-diverse-user');
+    const diversePaths = document.getElementById('diverse-paths');
+
+    btnDefaultUser.addEventListener('click', () => {
+      btnDefaultUser.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-amber-400/20 text-amber-200 border border-amber-400/40';
+      btnDiverseUser.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white border border-transparent';
+      diversePaths.style.opacity = '0.35';
+    });
+
+    btnDiverseUser.addEventListener('click', () => {
+      btnDiverseUser.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-pink-500/20 text-pink-200 border border-pink-400/40';
+      btnDefaultUser.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white border border-transparent';
+      diversePaths.style.opacity = '1';
+    });
+
+    function highlightBugPill(idx) {
+      document.querySelectorAll('.bug-pill').forEach((pill, i) => {
+        if (i === idx) {
+          pill.classList.add('bg-pink-500/15', 'border-pink-400/50', 'scale-[1.02]');
+          pill.classList.remove('border-white/10');
+        } else {
+          pill.classList.remove('bg-pink-500/15', 'border-pink-400/50', 'scale-[1.02]');
+          pill.classList.add('border-white/10');
+        }
+      });
+    }
+
+    // 4. Scene 03: Persona Explorer (Abi, Pat, Tim)
+    const personasData = {
+      abi: {
+        name: 'Abi',
+        tag: 'Menos apoyada',
+        tagline: 'Usa la tecnología como medio para lograr una meta concreta.',
+        reaction: '"Seguramente hice algo mal" → Abandona',
+        colorClass: 'pink',
+        hex: '#F472B6',
+        facets: [
+          { label: 'Orientada a la tarea', pct: 25 },
+          { label: 'Integral (reúne todo antes)', pct: 25 },
+          { label: 'Menor frente a errores', pct: 30 },
+          { label: 'Evita acciones inciertas', pct: 22 },
+          { label: 'Por proceso guiado', pct: 24 },
+        ],
+      },
+      pat: {
+        name: 'Pat',
+        tag: 'Perfil intermedio',
+        tagline: 'Orientada a la tarea, evalúa antes de probar funciones nuevas.',
+        reaction: '"Revisaré con calma qué paso faltó" → Busca guía',
+        colorClass: 'sky',
+        hex: '#38BDF8',
+        facets: [
+          { label: 'Orientada a la tarea', pct: 35 },
+          { label: 'Integral (analiza contexto)', pct: 35 },
+          { label: 'Media (equilibrada)', pct: 55 },
+          { label: 'Evita riesgo, pero evalúa', pct: 52 },
+          { label: 'Explora de forma reflexiva', pct: 56 },
+        ],
+      },
+      tim: {
+        name: 'Tim',
+        tag: 'Usuario "por defecto"',
+        tagline: 'Disfruta explorar la tecnología y probar atajos sin temor.',
+        reaction: '"El sistema tiene un bug, probaré otra ruta" → Insiste',
+        colorClass: 'amber',
+        hex: '#FBBF24',
+        facets: [
+          { label: 'Orientado a la tecnología', pct: 88 },
+          { label: 'Selectivo (sigue primera pista)', pct: 85 },
+          { label: 'Mayor ante fallos técnicos', pct: 92 },
+          { label: 'Tolera el riesgo y el tiempo', pct: 90 },
+          { label: 'Exploración libre (tinkering)', pct: 94 },
+        ],
+      },
+    };
+
+    function selectPersona(key) {
+      const p = personasData[key];
+      document.getElementById('persona-name').textContent = p.name;
+      document.getElementById('persona-tag').textContent = p.tag;
+      document.getElementById('persona-tagline').textContent = p.tagline;
+      document.getElementById('persona-reaction').textContent = p.reaction;
+
+      // Update SVG fill
+      const svg = document.getElementById('persona-svg');
+      svg.innerHTML = `<circle cx="40" cy="28" r="13" fill="${p.hex}" /><path d="M18 66 C18 49, 62 49, 62 66" fill="${p.hex}" fill-opacity="0.75" />`;
+
+      // Update tabs
+      ['abi', 'pat', 'tim'].forEach((k) => {
+        const tab = document.getElementById(`tab-${k}`);
+        if (k === key) {
+          tab.className = `persona-tab px-5 py-2.5 rounded-xl font-display font-bold text-sm transition-all bg-${p.colorClass}-500/20 text-${p.colorClass}-200 border border-${p.colorClass}-400/50 shadow-lg`;
+        } else {
+          tab.className = 'persona-tab px-5 py-2.5 rounded-xl font-display font-bold text-sm transition-all text-slate-400 hover:text-white border border-transparent';
+        }
+      });
+
+      // Update bars
+      p.facets.forEach((f, idx) => {
+        const valEl = document.getElementById(`f-val-${idx}`);
+        const barEl = document.getElementById(`f-bar-${idx}`);
+        valEl.textContent = f.label;
+        valEl.className = `font-mono text-${p.colorClass}-300 font-medium`;
+        barEl.style.width = `${f.pct}%`;
+      });
+    }
+
+    // 5. Scene 04: GitHub Flow Nodes
+    const ghNodesData = [
+      {
+        badge: 'Pregunta GenderMag: ¿Sabrá qué hacer?',
+        title: 'Opciones juntas sin explicar reversibilidad',
+        desc: 'Fork, Clone y edición web aparecen sin aclarar qué copia se modifica ni si es seguro equivocarse.',
+        abi: 'Se detiene por temor a dañar el repositorio original.',
+        pat: 'Busca documentación externa antes de presionar algún botón.',
+        tim: 'Hace clic para probar qué ocurre y retrocede si falla.',
+      },
+      {
+        badge: 'Pregunta GenderMag: ¿Formará el subobjetivo?',
+        title: 'Crear rama antes de editar pasa desapercibido',
+        desc: 'La interfaz permite editar rápido sin guiar la creación de una rama aislada para cambios limpios.',
+        abi: 'No forma el subobjetivo de aislar cambios y se confunde después.',
+        pat: 'Lee avisos pequeños intentando deducir el flujo correcto.',
+        tim: 'Edita directo y ajusta las ramas después si hace falta.',
+      },
+      {
+        badge: 'Pregunta GenderMag: ¿Sabrá qué hacer?',
+        title: 'Selectores Base vs. Compare sin contexto visual',
+        desc: 'Nombres técnicos de repositorios y ramas sin explicación clara de dirección de fusión.',
+        abi: 'Evita confirmar por incertidumbre sobre qué rama sobrescribirá.',
+        pat: 'Revisa varias veces cada menú desplegable antes de avanzar.',
+        tim: 'Selecciona rápido guiándose por pistas visuales mínimas.',
+      },
+      {
+        badge: 'Pregunta GenderMag: ¿Sabrá que avanza bien?',
+        title: 'Avisos de Checks y estado ambiguos tras el PR',
+        desc: 'Alertas automatizadas con jerga técnica sin indicar si el envío fue exitoso o qué corregir.',
+        abi: 'Interpreta un check fallido como incompetencia propia.',
+        pat: 'Invierte tiempo extra buscando qué significa el log de error.',
+        tim: 'Asume que es un detalle técnico menor y prueba ajustes.',
+      },
+    ];
+
+    function selectGHNode(idx) {
+      const d = ghNodesData[idx];
+      document.getElementById('gh-question-badge').textContent = d.badge;
+      document.getElementById('gh-detail-title').textContent = d.title;
+      document.getElementById('gh-detail-desc').textContent = d.desc;
+      document.getElementById('gh-impact-abi').textContent = d.abi;
+      document.getElementById('gh-impact-pat').textContent = d.pat;
+      document.getElementById('gh-impact-tim').textContent = d.tim;
+
+      document.querySelectorAll('.gh-node').forEach((btn, i) => {
+        if (i === idx) {
+          btn.className = 'gh-node text-left p-4 rounded-2xl bg-sky-500/15 border border-sky-400/50 transition-all scale-[1.01]';
+        } else {
+          btn.className = 'gh-node text-left p-4 rounded-2xl glass-card hover:border-white/25 transition-all';
+        }
+      });
+    }
+
+    // 6. Scene 05: Animated Counters
+    function animateCounters() {
+      document.querySelectorAll('.stat-counter').forEach((el) => {
+        const target = parseInt(el.dataset.target, 10);
+        let current = 0;
+        const step = Math.max(1, Math.ceil(target / 35));
+        const interval = setInterval(() => {
+          current += step;
+          if (current >= target) {
+            el.textContent = target;
+            clearInterval(interval);
+          } else {
+            el.textContent = current;
+          }
+        }, 28);
+      });
+    }
+
+    // 7. Scene 06: Nuance Toggle
+    let nuanceExpanded = false;
+    function toggleNuanceMode() {
+      nuanceExpanded = !nuanceExpanded;
+      const textEl = document.getElementById('nuance-text');
+      const subEl = document.getElementById('nuance-sub');
+      if (nuanceExpanded) {
+        textEl.textContent = 'En Vorvoreanu et al. (2019), el rediseño inclusivo cerró la brecha de género y también elevó la tasa de éxito de los hombres.';
+        subEl.textContent = 'Evidencia de mejora universal activa';
+      } else {
+        textEl.textContent = '"No todas las mujeres son Abi ni todos los hombres son Tim: lo que importa es soportar las facetas cognitivas."';
+        subEl.textContent = 'Clic para ver distribución real';
+      }
+    }
+
+    // 8. Scene 07: Redesign Before / After Interactive Mockup
+    const featuresData = [
+      {
+        tag: '01 · MODO GUÍA OPCIONAL',
+        title: 'Tus cambios solo modifican tu copia personal (fork)',
+        text: 'El repositorio original permanece intacto hasta que un mantenedor apruebe tu propuesta. Puedes revertir este paso en cualquier momento.',
+      },
+      {
+        tag: '02 · BARRA DE SUBOBJETIVOS',
+        title: 'Paso 3 de 4 completado: Rama lista para comparar',
+        text: 'Confirmación visual inmediata en cada etapa para eliminar dudas sobre si el procedimiento anterior se guardó correctamente.',
+      },
+      {
+        tag: '03 · MENSAJE WHY / WHERE / FIX',
+        title: 'Why: Falta título descriptivo · Where: Línea 1 · Fix: Usa prefijo docs:',
+        text: 'En lugar de un error genérico de CI, la interfaz señala el origen exacto y ofrece un botón para aplicar el formato sugerido.',
+      },
+      {
+        tag: '04 · REGLAS EN CONTEXTO',
+        title: 'Checklist integrado de CONTRIBUTING.md',
+        text: 'Muestra los 3 requisitos del proyecto justo encima del botón de envío, evitando explorar carpetas ocultas del repositorio.',
+      },
+    ];
+
+    function setRedesignState(isRedesign) {
+      const btnBefore = document.getElementById('btn-before');
+      const btnAfter = document.getElementById('btn-after');
+      const subgoals = document.getElementById('mock-subgoals');
+      const badge = document.getElementById('mock-mode-badge');
+      const headline = document.getElementById('redesign-headline');
+
+      if (isRedesign) {
+        btnAfter.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 transition-all';
+        btnBefore.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition-all';
+        subgoals.classList.remove('hidden');
+        badge.textContent = 'Guía paso a paso: ON';
+        badge.className = 'px-2.5 py-0.5 rounded-full font-mono text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+        headline.textContent = 'Modo Inclusivo Activo';
+        headline.className = 'text-emerald-300';
+        previewFeature(0);
+      } else {
+        btnBefore.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/40 transition-all';
+        btnAfter.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition-all';
+        subgoals.classList.add('hidden');
+        badge.textContent = 'Interfaz estándar sin guía';
+        badge.className = 'px-2.5 py-0.5 rounded-full font-mono text-[11px] bg-amber-500/20 text-amber-300 border border-amber-400/30';
+        headline.textContent = 'Diseño Estándar Actual';
+        headline.className = 'text-amber-300';
+        document.getElementById('mock-preview-tag').textContent = 'ESTADO ACTUAL SIN CONTEXTO';
+        document.getElementById('mock-preview-title').textContent = 'Comparing changes: base: main ← compare: patch-1';
+        document.getElementById('mock-preview-text').textContent = 'Sin explicación de impacto, sin confirmación de subobjetivos y con mensajes técnicos aislados.';
+      }
+    }
+
+    function previewFeature(idx) {
+      setRedesignStateSilent();
+      const f = featuresData[idx];
+      document.getElementById('mock-preview-tag').textContent = f.tag;
+      document.getElementById('mock-preview-title').textContent = f.title;
+      document.getElementById('mock-preview-text').textContent = f.text;
+
+      document.querySelectorAll('.feat-btn').forEach((btn, i) => {
+        if (i === idx) {
+          btn.className = 'feat-btn w-full text-left p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 transition-all';
+        } else {
+          btn.className = 'feat-btn w-full text-left p-3.5 rounded-2xl glass-card hover:border-white/25 transition-all';
+        }
+      });
+    }
+
+    function setRedesignStateSilent() {
+      document.getElementById('mock-subgoals').classList.remove('hidden');
+      document.getElementById('btn-after').className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 transition-all';
+      document.getElementById('btn-before').className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition-all';
+    }
+
+    // 9. Presenter Drawer & Practice Timer
+    const presenterModal = document.getElementById('presenter-modal');
+    document.getElementById('open-presenter-btn').addEventListener('click', openPresenterDrawer);
+
+    function openPresenterDrawer() {
+      presenterModal.classList.remove('hidden');
+    }
+
+    function closePresenterDrawer() {
+      presenterModal.classList.add('hidden');
+    }
+
+    function switchDrawerTab(tabName) {
+      ['script', 'credits', 'apa'].forEach((t) => {
+        const btn = document.getElementById(`dtab-${t}`);
+        const content = document.getElementById(`dcontent-${t}`);
+        if (t === tabName) {
+          btn.className = 'dtab px-3.5 py-2 text-xs font-semibold rounded-t-xl bg-pink-500/20 text-pink-200 border-b-2 border-pink-400';
+          content.classList.remove('hidden');
+        } else {
+          btn.className = 'dtab px-3.5 py-2 text-xs font-semibold rounded-t-xl text-slate-400 hover:text-white';
+          content.classList.add('hidden');
+        }
+      });
+    }
+
+    let timerSeconds = 0;
+    let timerInterval = null;
+
+    function toggleTimer() {
+      const btn = document.getElementById('timer-toggle');
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        btn.textContent = 'Reanudar';
+      } else {
+        btn.textContent = 'Pausar';
+        timerInterval = setInterval(() => {
+          timerSeconds++;
+          const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+          const s = String(timerSeconds % 60).padStart(2, '0');
+          document.getElementById('timer-display').textContent = `${m}:${s}`;
+        }, 1000);
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerSeconds = 0;
+      document.getElementById('timer-display').textContent = '00:00';
+      document.getElementById('timer-toggle').textContent = 'Iniciar';
+    }
+  </script>
+</body>
+</html>
